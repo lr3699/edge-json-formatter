@@ -190,6 +190,7 @@
     '  border-bottom:1px solid var(--jf-border);background:var(--jf-bg-alt);flex:0 0 auto;}',
     '.jf-sep{width:1px;height:20px;background:var(--jf-border-strong);margin:0 6px;flex:0 0 auto;}',
     '.jf-spacer{flex:1 1 auto;min-width:8px;}',
+    '.jf-tb-sep{width:1px;height:20px;background:var(--jf-border);margin:0 6px;flex:0 0 auto;}',
 
     '.jf-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;',
     '  height:30px;min-width:30px;padding:0 8px;border:1px solid transparent;border-radius:7px;',
@@ -681,29 +682,26 @@
       }, 'btn-solid');
       toolbar.appendChild(tb.lineno);
 
-      /* 折行：长值最多显示两行，行盒固定两行高（仍是定高虚拟化）。
-         与编辑模式共用 settings.wrap，切换即回写持久化。 */
-      tb.wrap = tbtn('折行', null, '长值折成两行显示（再次点击恢复单行）', function () {
-        opts.wrap = !opts.wrap;
-        updateOptions({ wrap: opts.wrap });
-        if (opts.onSettingsChange) opts.onSettingsChange({ wrap: opts.wrap });
-        syncToolbarToggles();
-      }, 'btn-solid');
-      toolbar.appendChild(tb.wrap);
+      /* 「折行」按钮与「展开层级」下拉已按用户要求移除（2026-11-30）：
+         折行机制（opts.wrap + data-wrap 两行定高虚拟化）与层级机制
+         （applyExpandLevel / populateLevelOptions，大 JSON 默认展开 3 层的自适应）
+         原样保留 —— opts.updateOptions 仍可驱动，只是工具条不再放这两个入口。 */
 
-      /* 展开层级下拉（额外）：默认全部展开；选 N 可只展开前 N 层，深层收成摘要。
-         大 JSON 收起深层嵌套后行表骤减，滚动/搜索都更轻。 */
-      tb.levelLabel = el('span', 'jf-level-label', '层级');
-      tb.level = el('select', 'jf-level');
-      tb.level.setAttribute('aria-label', '展开层级');
-      tb.level.title = '展开层级：默认全部展开；选择数字 N 可只展开前 N 层，更深的嵌套收成 {…} / […] 摘要';
-      populateLevelOptions();          // 解析前先放占位（仅「全部展开」）
-      tb.level.addEventListener('change', function () {
-        var v = tb.level.value;
-        applyExpandLevel(v === 'all' ? 'all' : Number(v));
-      });
-      toolbar.appendChild(tb.levelLabel);
-      toolbar.appendChild(tb.level);
+      /* 宿主注入的额外按钮（单面板合并 1.1.17：转义 / 去转义 / 压缩 / 示例 /
+         清空）。结果态下输入面板是隐藏的，这几个动作由调用方经 opts.extraButtons
+         传进来，与树自身控件渲染在同一条工具条上 —— 所有按钮一行排开。
+         内容脚本接管页 / 网页浮层不传 extraButtons，工具条保持原样。 */
+      if (Array.isArray(opts.extraButtons) && opts.extraButtons.length) {
+        toolbar.appendChild(el('span', 'jf-tb-sep'));
+        for (var bi = 0; bi < opts.extraButtons.length; bi++) {
+          var xdef = opts.extraButtons[bi];
+          if (!xdef || !xdef.label) continue;
+          /* 立即函数锁住当次 def，避免循环变量共享导致全部按钮执行最后一项 */
+          toolbar.appendChild(tbtn(xdef.label, null, xdef.title || '', (function (d) {
+            return function () { if (typeof d.onClick === 'function') d.onClick(); };
+          })(xdef), 'btn-solid'));
+        }
+      }
 
       syncToolbarToggles();
 
