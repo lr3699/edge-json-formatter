@@ -231,21 +231,7 @@
     '  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;',
     '  text-overflow:clip;overflow:hidden;max-height:calc(var(--jf-lh) * 2);}',
 
-    /* 工具栏「展开层级」下拉：复用工具栏实心按钮的视觉语言，靠主题变量自适应深浅 */
-    '.jf-level-label{font-size:12.5px;color:var(--jf-muted);user-select:none;',
-    '  line-height:30px;}',
-    '.jf-level{height:30px;padding:0 8px;border:1px solid var(--jf-border-strong);',
-    '  border-radius:8px;background:var(--jf-bg);color:var(--jf-text);font:inherit;',
-    '  font-size:12.5px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);',
-    '  -webkit-appearance:none;appearance:none;}',
-    '.jf-level:hover{border-color:var(--jf-accent);}',
-    '.jf-level:focus{outline:none;border-color:var(--jf-accent);',
-    '  box-shadow:0 0 0 2px var(--jf-accent-soft);}',
-    /* 下拉箭头（原生箭头在 -webkit-appearance:none 后消失，用背景图补一个） */
-    '.jf-level{background-image:linear-gradient(45deg,transparent 50%,var(--jf-muted) 50%),',
-    '  linear-gradient(135deg,var(--jf-muted) 50%,transparent 50%);',
-    '  background-position:calc(100% - 14px) 13px,calc(100% - 9px) 13px;',
-    '  background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:26px;}',
+    /* 「展开层级」下拉的样式规则已随入口一并删除（2026-11-30 清理）。 */
 
 
     /* ---------------- 正文（虚拟化：spacer + 视口窗口） ---------------- */
@@ -404,6 +390,8 @@
   }
 
   var ICONS = {
+    /* 放大镜：搜索框后的「查找下一个」图标钮 */
+    search: ['M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12z', 'm15.2 15.2 5.3 5.3'],
     copy: ['M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1z',
       'M5 15V4a1 1 0 0 1 1-1h9'],
     download: ['M12 3.5v12', 'm7.5 11 4.5 4.5 4.5-4.5', 'M4.5 20.5h15'],
@@ -500,15 +488,11 @@
     var outCache = { key: null, text: '' };
     /** 下一次 render() 是否保留滚动位置（就地编辑提交后重解析时用） */
     var keepScroll = false;
-    /** 当前展开层级：'all' 或正整数 N（展开到第 N 层）。默认全部展开 */
-    var expandLevel = 'all';
-    /** 用户是否手动选过层级。选过则新文档沿用该选择，不再按体积自适应 */
-    var levelPinned = false;
-    /* 「全部展开」的节点数上限：超过它，新文档默认只展开前 BIG_DEFAULT_LEVEL 层，
-       避免一次物化整棵树（几十万行 → 200ms+ 卡顿）。用户仍可在下拉里选「全部展开」，
-       或选更浅的层级。小/中文档不受影响，照旧全部展开。 */
-    var ALL_EXPAND_MAX = 50000;
-    var BIG_DEFAULT_LEVEL = 3;
+    /* 展开策略（2026-11-30 定稿）：所有文档（含大 JSON）默认「全部展开」。
+       旧版「>5 万节点只展开前 3 层」的自适应随层级入口一并移除
+       （ALL_EXPAND_MAX / BIG_DEFAULT_LEVEL / levelPinned / 层级下拉）。
+       全部展开的代价是一次物化整树建行表（620KB 约 235ms），虚拟渲染
+       仍只挂视口几十行，滚动不受行表大小影响。 */
     /** 当前打开的就地编辑器 {node, kind, wrap, rowEl}；非 null 时冻结窗口重画 */
     var activeEdit = null;
 
@@ -567,12 +551,7 @@
     /* ---------------- 工具栏 ---------------- */
 
     /** 搜索框展开 / 收起；收起时清空输入，匹配状态由调用方 runSearch('') 重置 */
-    function setSearchOpen(open) {
-      if (!tb.searchInput) return;
-      tb.searchInput.hidden = !open;
-      if (!open) tb.searchInput.value = '';
-      if (tb.search) tb.search.classList.toggle('jf-btn-on', !!open);
-    }
+    /* 搜索输入框常驻工具条（不再需要显隐开关，原 setSearchOpen 已删） */
 
     /** 开关类按钮的选中态统一从 opts 刷新。
         设置面板 / 编辑模式工具条改了同一份设置后，updateOptions() 也会走到这里。 */
@@ -581,12 +560,8 @@
         tb.lineno.classList.toggle('jf-btn-on', !!opts.lineNumbers);
         tb.lineno.title = '显示行号：' + (opts.lineNumbers ? '已开启' : '已关闭') + '（点击切换）';
       }
-      if (tb.wrap) {
-        tb.wrap.classList.toggle('jf-btn-on', !!opts.wrap);
-        tb.wrap.title = opts.wrap
-          ? '长值折成两行显示（已开启，点击恢复单行）'
-          : '长值折成两行显示（点击开启）';
-      }
+      /* 「折行」按钮已移除；wrap 开关仍由设置抽屉 / 编辑模式工具条驱动，
+         data-wrap 属性驱动两行定高虚拟化的行高与 line-clamp。 */
       rootEl.setAttribute('data-wrap', opts.wrap ? '1' : '0');
     }
 
@@ -624,24 +599,12 @@
          若想把入口放回工具条，重新接上即可；宿主网页上的浮层不接这个钩子，
          那边始终只有双击就地改。 */
 
-      /* 树自身控件只剩：搜索 / 行号（折叠全部、折行、层级下拉均已按要求移除，
-         查看模式统一为单一天然树视图，无树⇄文本切换）。 */
-      tb.search = tbtn('搜索', null,
-        '在树内查找（回车下一个 / Shift+回车上一个 / Esc 关闭）',
-        function () {
-          var open = tb.searchInput.hidden;
-          setSearchOpen(open);
-          if (open) tb.searchInput.focus();
-          else runSearch('');
-        }, 'btn-solid');
-      toolbar.appendChild(tb.search);
-
-      /* 搜索框默认展开（用户要求）：输入框常驻，按钮作显隐开关（Esc 收起）。
+      /* 搜索：输入框常驻且放最前，后跟一枚放大镜图标钮 —— 有词跳下一个匹配，
+         空则聚焦输入框。回车下一个 / Shift+回车上一个 / Esc 清空。
          虚拟树内对「已展开行」做路径+键+值匹配（折叠分支不搜）。 */
       tb.searchInput = el('input', 'jf-search');
       tb.searchInput.type = 'search';
       tb.searchInput.placeholder = '搜索…';
-      tb.searchInput.hidden = false;
       tb.searchInput.setAttribute('aria-label', '搜索 JSON 内容');
       var searchTimer = 0;
       tb.searchInput.addEventListener('input', function () {
@@ -652,7 +615,7 @@
       tb.searchInput.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); gotoSearch(e.shiftKey ? -1 : 1); }
         else if (e.key === 'Escape') {
-          setSearchOpen(false);
+          tb.searchInput.value = '';
           runSearch('');
           tb.searchInput.blur();
         }
@@ -660,7 +623,12 @@
       toolbar.appendChild(tb.searchInput);
       tb.searchCount = el('span', 'jf-search-count', '');
       toolbar.appendChild(tb.searchCount);
-      setSearchOpen(true);   // 初始态与 hidden=false 对齐：按钮高亮、无残留旧值
+
+      tb.search = tbtn(null, 'search', '查找下一个匹配（回车 / Shift+回车上一个，Esc 清空）', function () {
+        if (tb.searchInput.value) gotoSearch(1);
+        else tb.searchInput.focus();
+      }, 'btn-solid');
+      toolbar.appendChild(tb.search);
 
       /* 行号：切换后回写宿主设置（onSettingsChange 持久化），与其它入口共用 settings */
       tb.lineno = tbtn('行号', null, '', function () {
@@ -1420,54 +1388,11 @@
       updateStats();
     }
 
-    /* 「折叠全部 / 展开全部」按钮及 viewer 包装 setAllExpanded 已按用户要求移除
-       （2026-11-30）。json-parser.setAllExpanded 保留（层级机制与回归测试仍用）；
-       树内折叠改由层级机制（applyExpandLevel）与逐个点箭头完成。 */
-
-    /**
-     * 按层级展开：深度 < level 的容器展开，其余折叠（level==='all' 即全展开）。
-     * 只改树的 expanded 标志（惰性树走解析器会话捷径，不物化整树），再让行表
-     * rebuild —— 行表只摊平可见分支，视口仍只渲染几十行，所以即便对大 JSON，
-     * 选「全部展开」也只是一次 O(可见行) 重排，选有限层级则远更轻。
-     * 结构性变化后回到顶部，符合「看前 N 层」的心智。
-     */
-    function applyExpandLevel(level) {
-      if (!state.root) return;
-      var lvl = level === 'all' ? 'all' : (typeof level === 'number' && level >= 1 ? level : 'all');
-      expandLevel = lvl;
-      levelPinned = true;   // 用户显式选择：后续新文档沿用，不再按体积自适应
-      parser.setExpandLevel(state.root, lvl);
-      if (model) {
-        model.rebuild();
-        body.scrollTop = 0;
-        layout();
-        updateWindow(true);
-      }
-      updateStats();
-    }
-
-    /**
-     * 按解析得到的最大深度填充层级下拉选项（全部展开 + 展开 1..cap 层）。
-     * 默认 cap 取 min(最大深度, 12)，既覆盖常见嵌套又避免下拉过长；解析前
-     * state.stats.depth 为 0，只放「全部展开」占位。当前选择会被保留。
-     */
-    function populateLevelOptions() {
-      if (!tb.level) return;
-      var sel = tb.level;
-      var maxD = state.stats.depth || 0;
-      var cap = Math.min(maxD, 12);
-      var cur = (expandLevel === 'all') ? 'all' : (expandLevel > cap ? 'all' : String(expandLevel));
-      while (sel.firstChild) sel.removeChild(sel.firstChild);
-      var oa = document.createElement('option');
-      oa.value = 'all'; oa.textContent = '全部展开';
-      sel.appendChild(oa);
-      for (var i = 1; i <= cap; i++) {
-        var o = document.createElement('option');
-        o.value = String(i); o.textContent = '展开 ' + i + ' 层';
-        sel.appendChild(o);
-      }
-      sel.value = cur;
-    }
+    /* 「折叠全部 / 展开全部」按钮、viewer 包装 setAllExpanded、层级机制
+       （applyExpandLevel / populateLevelOptions / expandLevel / levelPinned）
+       均已按用户要求移除（2026-11-30）。json-parser.setAllExpanded /
+       setExpandLevel 保留（afterParse 全展开与回归测试仍用）；树内折叠
+       由逐个点箭头完成。 */
 
     /* ---------------- 树内搜索 ---------------- */
     var searchMatches = [];
@@ -1698,15 +1623,8 @@
       } else {
         state.stats = parser.stats(state.root);
       }
-      /* 应用当前展开层级。用户手动选过层级（levelPinned）就沿用；否则按文档体积
-         自适应：小/中文档「全部展开」（与既有行为一致），超大文档默认只展开前几层
-         —— 全部展开会把整棵惰性树物化（几十万行 → 200ms+），这里保毫秒级首屏，
-         用户随时能在下拉里选「全部展开」或更浅的层级。 */
-      if (!levelPinned) {
-        expandLevel = (state.stats.count > ALL_EXPAND_MAX) ? BIG_DEFAULT_LEVEL : 'all';
-      }
-      parser.setExpandLevel(state.root, expandLevel);
-      populateLevelOptions();
+      /* 展开策略：一律「全部展开」（层级入口已移除，见上方展开策略说明）。 */
+      parser.setExpandLevel(state.root, 'all');
       render();
       setPath('');
     }
@@ -1761,7 +1679,6 @@
       setText: setText,
       updateOptions: updateOptions,
       /** 按层级展开：'all' 全展开，正整数 N 展开前 N 层（更深收成摘要） */
-      setExpandLevel: function (level) { applyExpandLevel(level); },
       destroy: destroy,
       outputText: outputText,
       /** 把行表第 index 行滚进视口（虚拟化后唯一的「显示某一行」入口） */
