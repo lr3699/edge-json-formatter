@@ -624,9 +624,8 @@
          若想把入口放回工具条，重新接上即可；宿主网页上的浮层不接这个钩子，
          那边始终只有双击就地改。 */
 
-      /* 按钮顺序对齐编辑模式工具条：搜索 / 折叠全部 / 行号 / 折行，
-         末尾再「额外」追加展开层级下拉。查看模式已统一为单一天然树视图，
-         不再有树⇄文本切换（1.1.14 移除）。 */
+      /* 树自身控件只剩：搜索 / 行号（折叠全部、折行、层级下拉均已按要求移除，
+         查看模式统一为单一天然树视图，无树⇄文本切换）。 */
       tb.search = tbtn('搜索', null,
         '在树内查找（回车下一个 / Shift+回车上一个 / Esc 关闭）',
         function () {
@@ -637,12 +636,12 @@
         }, 'btn-solid');
       toolbar.appendChild(tb.search);
 
-      /* 搜索框点「搜索」才展开：四个按钮保持常驻，不被输入框挤掉。
+      /* 搜索框默认展开（用户要求）：输入框常驻，按钮作显隐开关（Esc 收起）。
          虚拟树内对「已展开行」做路径+键+值匹配（折叠分支不搜）。 */
       tb.searchInput = el('input', 'jf-search');
       tb.searchInput.type = 'search';
       tb.searchInput.placeholder = '搜索…';
-      tb.searchInput.hidden = true;
+      tb.searchInput.hidden = false;
       tb.searchInput.setAttribute('aria-label', '搜索 JSON 内容');
       var searchTimer = 0;
       tb.searchInput.addEventListener('input', function () {
@@ -661,17 +660,7 @@
       toolbar.appendChild(tb.searchInput);
       tb.searchCount = el('span', 'jf-search-count', '');
       toolbar.appendChild(tb.searchCount);
-
-      /* 折叠全部 / 展开全部（树视图无「文本」全文视图，折叠靠层级 / 本钮） */
-      tb.foldAll = tbtn('折叠全部', null, '把可折叠的层级全部收起', function () {
-        if (!state.root) return;
-        var expand = tb.foldAll.dataset.expanded === '1';
-        setAllExpanded(expand);
-        tb.foldAll.textContent = expand ? '折叠全部' : '展开全部';
-        tb.foldAll.title = expand ? '把可折叠的层级全部收起' : '把折叠的层级全部展开';
-        tb.foldAll.dataset.expanded = expand ? '' : '1';
-      }, 'btn-solid');
-      toolbar.appendChild(tb.foldAll);
+      setSearchOpen(true);   // 初始态与 hidden=false 对齐：按钮高亮、无残留旧值
 
       /* 行号：切换后回写宿主设置（onSettingsChange 持久化），与其它入口共用 settings */
       tb.lineno = tbtn('行号', null, '', function () {
@@ -1431,15 +1420,9 @@
       updateStats();
     }
 
-    /* ---------------- 折叠控制 ---------------- */
-    function setAllExpanded(expanded) {
-      if (!state.root) return;
-      /* 不能直接 parser.walk 后逐个改：大 JSON 走的是惰性树，walk 会把整棵树
-         物化出来（20MB 约 32 万节点、几百毫秒）。交给解析器的快捷实现：
-         翻转默认态 + 只改已物化出来的容器。 */
-      parser.setAllExpanded(state.root, expanded);
-      render();
-    }
+    /* 「折叠全部 / 展开全部」按钮及 viewer 包装 setAllExpanded 已按用户要求移除
+       （2026-11-30）。json-parser.setAllExpanded 保留（层级机制与回归测试仍用）；
+       树内折叠改由层级机制（applyExpandLevel）与逐个点箭头完成。 */
 
     /**
      * 按层级展开：深度 < level 的容器展开，其余折叠（level==='all' 即全展开）。
