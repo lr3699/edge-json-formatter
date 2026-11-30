@@ -186,7 +186,7 @@
     '  -moz-osx-font-smoothing:grayscale;}',
 
     /* ---------------- 工具栏 ---------------- */
-    '.jf-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 12px;',
+    '.jf-toolbar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;padding:8px 12px;',
     '  border-bottom:1px solid var(--jf-border);background:var(--jf-bg-alt);flex:0 0 auto;}',
     '.jf-sep{width:1px;height:20px;background:var(--jf-border-strong);margin:0 6px;flex:0 0 auto;}',
     '.jf-spacer{flex:1 1 auto;min-width:8px;}',
@@ -599,7 +599,49 @@
          若想把入口放回工具条，重新接上即可；宿主网页上的浮层不接这个钩子，
          那边始终只有双击就地改。 */
 
-      /* 搜索：输入框常驻且放最前，后跟一枚放大镜图标钮 —— 有词跳下一个匹配，
+      /* 布局（2026-11-30 定稿）：整条工具条右对齐 —— 行首放一枚弹性占位，
+         把所有控件推到右侧，全部常显。顺序：行号 ┊ 转义/去转义/压缩/示例/清空
+         ┊ 复制/下载 ┊ 搜索框(常驻)+放大镜图标钮（搜索按用户要求挪到最后）。
+         「折行」「层级下拉」「折叠全部」入口均已移除（机制保留）。 */
+      toolbar.appendChild(el('div', 'jf-spacer'));
+
+      /* 行号：切换后回写宿主设置（onSettingsChange 持久化），与其它入口共用 settings */
+      tb.lineno = tbtn('行号', null, '', function () {
+        opts.lineNumbers = !opts.lineNumbers;
+        updateOptions({ lineNumbers: opts.lineNumbers });
+        if (opts.onSettingsChange) opts.onSettingsChange({ lineNumbers: opts.lineNumbers });
+        syncToolbarToggles();
+      }, 'btn-solid');
+      toolbar.appendChild(tb.lineno);
+
+      /* 宿主注入的额外按钮（单面板合并 1.1.17：转义 / 去转义 / 压缩 / 示例 /
+         清空）。结果态下输入面板是隐藏的，这几个动作由调用方经 opts.extraButtons
+         传进来，与树自身控件渲染在同一条工具条上。
+         内容脚本接管页 / 网页浮层不传 extraButtons，工具条保持原样。 */
+      if (Array.isArray(opts.extraButtons) && opts.extraButtons.length) {
+        toolbar.appendChild(el('span', 'jf-tb-sep'));
+        for (var bi = 0; bi < opts.extraButtons.length; bi++) {
+          var xdef = opts.extraButtons[bi];
+          if (!xdef || !xdef.label) continue;
+          /* 立即函数锁住当次 def，避免循环变量共享导致全部按钮执行最后一项 */
+          toolbar.appendChild(tbtn(xdef.label, null, xdef.title || '', (function (d) {
+            return function () { if (typeof d.onClick === 'function') d.onClick(); };
+          })(xdef), 'btn-solid'));
+        }
+      }
+
+      tb.copy = tbtn('复制', 'copy', '复制当前输出（美化 / 压缩）', function () {
+        var t = outputText();
+        doCopy(t, '已复制 ' + formatBytes(t.length));
+      }, 'btn-primary');
+      toolbar.appendChild(tb.copy);
+
+      tb.download = tbtn('下载', 'download', '下载为 .json 文件', function () {
+        downloadJson();
+      }, 'btn-outline');
+      toolbar.appendChild(tb.download);
+
+      /* 搜索：输入框常驻，后跟一枚放大镜图标钮 —— 有词跳下一个匹配，
          空则聚焦输入框。回车下一个 / Shift+回车上一个 / Esc 清空。
          虚拟树内对「已展开行」做路径+键+值匹配（折叠分支不搜）。 */
       tb.searchInput = el('input', 'jf-search');
@@ -630,50 +672,7 @@
       }, 'btn-solid');
       toolbar.appendChild(tb.search);
 
-      /* 行号：切换后回写宿主设置（onSettingsChange 持久化），与其它入口共用 settings */
-      tb.lineno = tbtn('行号', null, '', function () {
-        opts.lineNumbers = !opts.lineNumbers;
-        updateOptions({ lineNumbers: opts.lineNumbers });
-        if (opts.onSettingsChange) opts.onSettingsChange({ lineNumbers: opts.lineNumbers });
-        syncToolbarToggles();
-      }, 'btn-solid');
-      toolbar.appendChild(tb.lineno);
-
-      /* 「折行」按钮与「展开层级」下拉已按用户要求移除（2026-11-30）：
-         折行机制（opts.wrap + data-wrap 两行定高虚拟化）与层级机制
-         （applyExpandLevel / populateLevelOptions，大 JSON 默认展开 3 层的自适应）
-         原样保留 —— opts.updateOptions 仍可驱动，只是工具条不再放这两个入口。 */
-
-      /* 宿主注入的额外按钮（单面板合并 1.1.17：转义 / 去转义 / 压缩 / 示例 /
-         清空）。结果态下输入面板是隐藏的，这几个动作由调用方经 opts.extraButtons
-         传进来，与树自身控件渲染在同一条工具条上 —— 所有按钮一行排开。
-         内容脚本接管页 / 网页浮层不传 extraButtons，工具条保持原样。 */
-      if (Array.isArray(opts.extraButtons) && opts.extraButtons.length) {
-        toolbar.appendChild(el('span', 'jf-tb-sep'));
-        for (var bi = 0; bi < opts.extraButtons.length; bi++) {
-          var xdef = opts.extraButtons[bi];
-          if (!xdef || !xdef.label) continue;
-          /* 立即函数锁住当次 def，避免循环变量共享导致全部按钮执行最后一项 */
-          toolbar.appendChild(tbtn(xdef.label, null, xdef.title || '', (function (d) {
-            return function () { if (typeof d.onClick === 'function') d.onClick(); };
-          })(xdef), 'btn-solid'));
-        }
-      }
-
       syncToolbarToggles();
-
-      toolbar.appendChild(el('div', 'jf-spacer'));
-
-      tb.copy = tbtn('复制', 'copy', '复制当前输出（美化 / 压缩）', function () {
-        var t = outputText();
-        doCopy(t, '已复制 ' + formatBytes(t.length));
-      }, 'btn-primary');
-      toolbar.appendChild(tb.copy);
-
-      tb.download = tbtn('下载', 'download', '下载为 .json 文件', function () {
-        downloadJson();
-      }, 'btn-outline');
-      toolbar.appendChild(tb.download);
     }
 
     /* ---------------- 主题与字号 ---------------- */
