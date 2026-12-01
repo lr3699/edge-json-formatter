@@ -289,15 +289,11 @@
         // 顶栏「跟随系统」的选中态要在这里补一次刷新
         if (patch.theme) syncThemeAutoButton();
       },
-      /* 单面板合并（1.1.17）：输入态的 转义 / 去转义 / 示例 / 清空 在格式化后
-         （结果态）也要可用 —— 输入面板此时是隐藏的，这几个动作经 extraButtons
-         注进树工具条，与 搜索/行号 同一行排开。闭包引用的都是本文件提升的
-         具名函数，创建时机无碍。 */
+      /* 2026-12-01 布局减法：结果态工具条不再重复注入 转义 / 去转义 / 示例
+         （与输入面板头部完全重复，且结果态点转义/去转义本就会切回输入视图）。
+         只保留两个结果态独有的动作：「压缩」是视图切换（1.1.18 定稿），
+         「清空」是回输入态的唯一一键入口。 */
       extraButtons: [
-        { label: '转义', title: '转义：把整段文本变成一个带引号的 JSON 字符串（引号变 \\"、换行变 \\n）',
-          onClick: function () { applyXform('escape'); } },
-        { label: '去转义', title: '去转义：剥掉一层 JSON 字符串包装，还原成原始文本',
-          onClick: function () { applyXform('unescape'); } },
         /* 结果态「压缩」= 视图切换而非文本变换（1.1.18 用户定稿）：点击把结果面板
            切成单行紧凑文本（复制/下载拿到的也是压缩文本），再点一次回树视图。
            树视图对空白不敏感，压缩前后的树长得一模一样 —— 这正是 1.1.17 首版
@@ -309,7 +305,6 @@
             viewer.setOutputMode(mode);
             if (btn) btn.classList.toggle('jf-btn-on', mode === 'compact');
           } },
-        { label: '示例', title: '载入示例数据', onClick: function () { loadSample(); } },
         { label: '清空', title: '清空输入与结果，回到输入视图', onClick: function () { clearAll(); } }
       ]
     });

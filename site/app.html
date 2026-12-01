@@ -12,9 +12,9 @@
   <meta property="og:description" content="单面板 JSON 工作台：粘贴即格式化，原地渲染可折叠树，支持搜索、JSONPath 复制，纯本地运行。">
   <meta property="og:image" content="https://lr3699.github.io/json-formatter-pro/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="favicon.png?v=2b65c9eb" type="image/png">
-  <link rel="stylesheet" href="assets/2b65c9eb/editor.css">
-  <link rel="stylesheet" href="app.css?v=2b65c9eb">
+  <link rel="icon" href="favicon.png?v=62c0c2a5" type="image/png">
+  <link rel="stylesheet" href="assets/62c0c2a5/editor.css">
+  <link rel="stylesheet" href="app.css?v=62c0c2a5">
 </head>
 <body>
   <div class="aurora" aria-hidden="true">
@@ -25,7 +25,7 @@
 
   <header class="topbar">
     <div class="brand">
-      <img class="brand-mark" src="favicon.png?v=2b65c9eb" alt="" width="32" height="32">
+      <img class="brand-mark" src="favicon.png?v=62c0c2a5" alt="" width="32" height="32">
       <span class="brand-text">
         <b>JSON 格式化</b>
       </span>
@@ -37,24 +37,18 @@
       <a href="https://github.com/lr3699/edge-json-formatter" target="_blank" rel="noopener">GitHub</a>
     </nav>
     <div class="topbar-tools">
-      <span id="keys" class="keys">
-        <kbd>Ctrl</kbd><i>+</i><kbd>Enter</kbd><i>立即格式化</i>
-        <em class="keys-sep">·</em>
-        <kbd>F</kbd><i>全屏</i>
-      </span>
       <!-- 主题三档循环钮：跟随系统 → 浅色 → 深色。放在顶栏右上角（输入栏正上方），
            是主题档位唯一的按钮入口（设置抽屉的下拉仍可作兜底）。
            右侧树工具条 / 大文档工具条的循环钮已按「功能精简」下线。 -->
-      <button id="btnThemeAuto" class="btn btn-ghost" type="button"
+      <button id="btnThemeAuto" class="btn btn-ghost btn-icon" type="button"
               aria-pressed="true" title="主题：跟随系统（点击切换）">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="2.5" y="4" width="19" height="12.5" rx="2"/>
           <path d="M8.5 20.5h7M12 16.5v4"/>
         </svg>
-        <span id="btnThemeAutoLabel">跟随系统</span>
       </button>
-      <button id="btnFullscreen" class="btn btn-ghost" type="button"
+      <button id="btnFullscreen" class="btn btn-ghost btn-icon" type="button"
               aria-pressed="false" title="全屏查看（F）">
         <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -70,15 +64,13 @@
           <path d="M15 20v-3a2 2 0 0 1 2-2h3"/>
           <path d="M9 20v-3a2 2 0 0 0-2-2H4"/>
         </svg>
-        <span id="fsLabel">全屏</span>
       </button>
-      <button id="btnOptions" class="btn btn-ghost" type="button">
+      <button id="btnOptions" class="btn btn-ghost btn-icon" type="button" title="设置">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3"/>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
-        <span>设置</span>
       </button>
     </div>
   </header>
@@ -88,27 +80,27 @@
       <header class="panel-head">
         <span class="panel-title">
           <span class="dot-i dot-in"></span>输入
+          <span id="stats" class="head-stats muted">0 字符</span>
+          <span id="fileInfo" class="head-stats muted"></span>
         </span>
         <span class="panel-tools">
-          <button id="btnEscape" class="btn btn-sm" type="button"
+          <button id="btnEscape" class="btn btn-sm btn-icon" type="button"
                   title="转义：把整段文本变成一个带引号的 JSON 字符串（引号变 &quot;、换行变 \n）">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M8 17.5c-1.5-1.1-2.2-2.5-2.2-4.3 0-1.9 1-3.4 2.6-4.4"/>
               <path d="M16 17.5c1.5-1.1 2.2-2.5 2.2-4.3 0-1.9-1-3.4-2.6-4.4"/>
             </svg>
-            <span>转义</span>
           </button>
-          <button id="btnUnescape" class="btn btn-sm" type="button"
+          <button id="btnUnescape" class="btn btn-sm btn-icon" type="button"
                   title="去转义：剥掉一层 JSON 字符串包装，还原成原始文本">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M8 17.5c-1.5-1.1-2.2-2.5-2.2-4.3 0-1.9 1-3.4 2.6-4.4"/>
               <polyline points="14 8.5 19 12 14 15.5"/>
             </svg>
-            <span>去转义</span>
           </button>
-          <button id="btnMinify" class="btn btn-sm" type="button"
+          <button id="btnMinify" class="btn btn-sm btn-icon" type="button"
                   title="压缩：去掉多余空白与注释（单遍扫描，大整数精度不丢）">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -117,11 +109,24 @@
               <line x1="14" y1="10" x2="21" y2="3"/>
               <line x1="3" y1="21" x2="10" y2="14"/>
             </svg>
-            <span>压缩</span>
           </button>
           <span class="tools-sep"></span>
-          <button id="btnSample" class="btn btn-sm" type="button">示例</button>
-          <button id="btnClear" class="btn btn-sm" type="button">清空</button>
+          <button id="btnSample" class="btn btn-sm btn-icon" type="button" title="载入示例数据">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H2z"/>
+              <path d="M22 4h-6a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H22z"/>
+            </svg>
+          </button>
+          <button id="btnClear" class="btn btn-sm btn-icon" type="button" title="清空输入与结果">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6M14 11v6"/>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+          </button>
         </span>
       </header>
       <div class="editor-wrap">
@@ -132,10 +137,6 @@
           <div id="rawContent" class="raw-content"></div>
         </div>
       </div>
-      <footer class="panel-foot">
-        <span id="stats" class="muted">0 字符</span>
-        <span class="muted" id="fileInfo"></span>
-      </footer>
     </section>
 
     <section class="panel panel-output" id="panelOutput">
@@ -203,14 +204,14 @@
     </section>
   </aside>
 
-  <script src="assets/2b65c9eb/codemirror.bundle.js"></script>
-  <script src="assets/2b65c9eb/defaults.js"></script>
-  <script src="assets/web-storage.js?v=2b65c9eb"></script>
-  <script src="assets/2b65c9eb/json-parser.js"></script>
-  <script src="assets/2b65c9eb/rowmodel.js"></script>
-  <script src="assets/2b65c9eb/viewer.js"></script>
-  <script src="assets/2b65c9eb/bigview.js"></script>
-  <script src="assets/2b65c9eb/editor.js"></script>
-  <script src="assets/web-settings.js?v=2b65c9eb"></script>
+  <script src="assets/62c0c2a5/codemirror.bundle.js"></script>
+  <script src="assets/62c0c2a5/defaults.js"></script>
+  <script src="assets/web-storage.js?v=62c0c2a5"></script>
+  <script src="assets/62c0c2a5/json-parser.js"></script>
+  <script src="assets/62c0c2a5/rowmodel.js"></script>
+  <script src="assets/62c0c2a5/viewer.js"></script>
+  <script src="assets/62c0c2a5/bigview.js"></script>
+  <script src="assets/62c0c2a5/editor.js"></script>
+  <script src="assets/web-settings.js?v=62c0c2a5"></script>
 </body>
 </html>
