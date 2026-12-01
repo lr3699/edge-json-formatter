@@ -668,7 +668,10 @@
         if (!state.root) return;
         var expand = tb.foldAll.dataset.expanded === '1';
         setAllExpanded(expand);
-        tb.foldAll.textContent = expand ? '折叠全部' : '展开全部';
+        /* 只换文案 span，不动 textContent —— 按钮里还有图标 svg，
+           整体覆盖会把图标抹掉（展开全部后图标丢失，2026-12-01 修复） */
+        if (tb.foldAll.__jfLabel) tb.foldAll.__jfLabel.textContent = expand ? '折叠全部' : '展开全部';
+        else tb.foldAll.textContent = expand ? '折叠全部' : '展开全部';
         tb.foldAll.title = expand ? '把可折叠的层级全部收起' : '把折叠的层级全部展开';
         tb.foldAll.dataset.expanded = expand ? '' : '1';
       }, 'btn-solid');
