@@ -580,12 +580,7 @@
         tb.lineno.classList.toggle('jf-btn-on', !!opts.lineNumbers);
         tb.lineno.title = '显示行号：' + (opts.lineNumbers ? '已开启' : '已关闭') + '（点击切换）';
       }
-      if (tb.wrap) {
-        tb.wrap.classList.toggle('jf-btn-on', !!opts.wrap);
-        tb.wrap.title = opts.wrap
-          ? '长值折成两行显示（已开启，点击恢复单行）'
-          : '长值折成两行显示（点击开启）';
-      }
+      /* 折行钮已移除，data-wrap 状态仍由 applyFont() 维护 */
       rootEl.setAttribute('data-wrap', opts.wrap ? '1' : '0');
     }
 
@@ -623,9 +618,9 @@
          若想把入口放回工具条，重新接上即可；宿主网页上的浮层不接这个钩子，
          那边始终只有双击就地改。 */
 
-      /* 按钮顺序对齐编辑模式工具条：搜索 / 折叠全部 / 行号 / 折行，
-         末尾再「额外」追加展开层级下拉。查看模式已统一为单一天然树视图，
-         不再有树⇄文本切换（1.1.14 移除）。 */
+      /* 按钮顺序对齐编辑模式工具条：搜索 / 折叠全部 / 行号。
+         「折行」「展开层级」已按用户要求移除（2026-12-01）。查看模式已统一为
+         单一天然树视图，不再有树⇄文本切换（1.1.14 移除）。 */
       tb.search = tbtn('搜索', null,
         '在树内查找（回车下一个 / Shift+回车上一个 / Esc 关闭）',
         function () {
@@ -681,29 +676,9 @@
       }, 'btn-solid');
       toolbar.appendChild(tb.lineno);
 
-      /* 折行：长值最多显示两行，行盒固定两行高（仍是定高虚拟化）。
-         与编辑模式共用 settings.wrap，切换即回写持久化。 */
-      tb.wrap = tbtn('折行', null, '长值折成两行显示（再次点击恢复单行）', function () {
-        opts.wrap = !opts.wrap;
-        updateOptions({ wrap: opts.wrap });
-        if (opts.onSettingsChange) opts.onSettingsChange({ wrap: opts.wrap });
-        syncToolbarToggles();
-      }, 'btn-solid');
-      toolbar.appendChild(tb.wrap);
-
-      /* 展开层级下拉（额外）：默认全部展开；选 N 可只展开前 N 层，深层收成摘要。
-         大 JSON 收起深层嵌套后行表骤减，滚动/搜索都更轻。 */
-      tb.levelLabel = el('span', 'jf-level-label', '层级');
-      tb.level = el('select', 'jf-level');
-      tb.level.setAttribute('aria-label', '展开层级');
-      tb.level.title = '展开层级：默认全部展开；选择数字 N 可只展开前 N 层，更深的嵌套收成 {…} / […] 摘要';
-      populateLevelOptions();          // 解析前先放占位（仅「全部展开」）
-      tb.level.addEventListener('change', function () {
-        var v = tb.level.value;
-        applyExpandLevel(v === 'all' ? 'all' : Number(v));
-      });
-      toolbar.appendChild(tb.levelLabel);
-      toolbar.appendChild(tb.level);
+      /* 折行钮与「展开层级」下拉已按用户要求移除。
+         wrap / applyExpandLevel / populateLevelOptions 能力全部保留：
+         settings.wrap 与 expandLevel 仍驱动渲染，日后恢复入口只需加回按钮。 */
 
       syncToolbarToggles();
 

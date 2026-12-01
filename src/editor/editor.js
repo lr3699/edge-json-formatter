@@ -632,12 +632,7 @@
     }, 'btn-solid');
     bigToolbarEl.appendChild(bt.lineno);
 
-    bt.wrap = btBtn('折行', null, '', function () {
-      settings.wrap = !settings.wrap;
-      NS.saveSettings({ wrap: settings.wrap });
-      applySettingsToViewer();
-    }, 'btn-solid');
-    bigToolbarEl.appendChild(bt.wrap);
+    /* 「折行」钮已按用户要求移除（settings.wrap 能力保留，工具条不再放入口）。 */
 
     /* 主题循环钮与「美化 / 压缩」输出切换钮已按「功能精简」下线（2026-10-19）：
        主题档位统一走顶栏右上角那枚三档循环钮（跟随系统 / 浅色 / 深色），
@@ -675,10 +670,6 @@
     if (bt.lineno) {
       bt.lineno.classList.toggle('jf-btn-on', !!settings.lineNumbers);
       bt.lineno.title = '显示行号：' + (settings.lineNumbers ? '已开启' : '已关闭') + '（点击切换）';
-    }
-    if (bt.wrap) {
-      bt.wrap.classList.toggle('jf-btn-on', !!settings.wrap);
-      bt.wrap.title = '自动折行：' + (settings.wrap ? '已开启' : '已关闭（超宽可横向滚动）') + '（点击切换）';
     }
   }
 
@@ -1165,17 +1156,7 @@
     setMessage(spec.label + '完成 · ' + formatBytes(out.length) + ' · ' + ms + 'ms', 'ok');
   }
 
-  /* 转义 / 去转义：两枚独立按钮，方向由用户明说，不再自动识别。
-     （自动识别在「粘贴一段带引号的转义串」和「粘一段普通 JSON」之间靠首字符
-     猜方向，猜错时用户看到的是「没反应」或「被转义了两层」，不如给两个按钮。） */
-  var btnEscape = $('btnEscape');
-  if (btnEscape) btnEscape.addEventListener('click', function () {
-    applyXform('escape');
-  });
-  var btnUnescape = $('btnUnescape');
-  if (btnUnescape) btnUnescape.addEventListener('click', function () {
-    applyXform('unescape');
-  });
+  /* 转义 / 去转义按钮已按用户要求移除（applyXform 机制保留，仅剩「压缩」入口）。 */
   var btnMinify = $('btnMinify');
   if (btnMinify) btnMinify.addEventListener('click', function () {
     applyXform('minify');

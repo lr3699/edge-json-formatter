@@ -91,24 +91,7 @@
           <span class="dot-i dot-in"></span>输入
         </span>
         <span class="panel-tools">
-          <button id="btnEscape" class="btn btn-sm" type="button"
-                  title="转义：把整段文本变成一个带引号的 JSON 字符串（引号变 &quot;、换行变 \n）">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 17.5c-1.5-1.1-2.2-2.5-2.2-4.3 0-1.9 1-3.4 2.6-4.4"/>
-              <path d="M16 17.5c1.5-1.1 2.2-2.5 2.2-4.3 0-1.9-1-3.4-2.6-4.4"/>
-            </svg>
-            <span>转义</span>
-          </button>
-          <button id="btnUnescape" class="btn btn-sm" type="button"
-                  title="去转义：剥掉一层 JSON 字符串包装，还原成原始文本">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 17.5c-1.5-1.1-2.2-2.5-2.2-4.3 0-1.9 1-3.4 2.6-4.4"/>
-              <polyline points="14 8.5 19 12 14 15.5"/>
-            </svg>
-            <span>去转义</span>
-          </button>
+          <!-- 转义 / 去转义按钮已按用户要求移除（能力保留在代码里，随时可恢复入口） -->
           <button id="btnMinify" class="btn btn-sm" type="button"
                   title="压缩：去掉多余空白与注释（单遍扫描，大整数精度不丢）">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
