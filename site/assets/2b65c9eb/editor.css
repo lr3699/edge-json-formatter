@@ -203,7 +203,8 @@ html.is-mac[data-theme="dark"] body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 20px;
+  /* 10px → 7px：顶栏矮 6px，工作区面板相应长高 */
+  padding: 7px 20px;
   border-bottom: 1px solid var(--border-soft);
   background: color-mix(in srgb, var(--panel) 72%, transparent);
   backdrop-filter: saturate(180%) blur(14px);
@@ -376,7 +377,9 @@ kbd {
      两块都铺满同一个网格单元，隐藏的那块 display:none。 */
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  padding: 12px 16px 16px;
+  /* 留白收紧（2026-12-01，用户要求格式化面板更大）：
+     12/16 → 8/10，面板四边各多出 4~6px 可用空间 */
+  padding: 8px 10px 10px;
   gap: 0;
 }
 
@@ -419,7 +422,8 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px 9px 14px;
+  /* 9px → 7px：标题条矮 4px，面板内容区相应变大 */
+  padding: 7px 12px 7px 14px;
   border-bottom: 1px solid var(--border-soft);
   background: var(--panel-2);
 }
@@ -925,7 +929,7 @@ body.is-editing .panel-output {
 }
 
 /* 全屏时收紧外边距，把空间尽量留给内容 */
-html.is-fullscreen .workspace { padding: 10px 12px 12px; }
+html.is-fullscreen .workspace { padding: 6px 8px 8px; }
 
 /* 按钮上的展开 / 收起图标按状态切换 */
 .btn .icon-collapse { display: none; }

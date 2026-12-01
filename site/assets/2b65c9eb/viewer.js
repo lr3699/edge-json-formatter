@@ -656,9 +656,11 @@
         for (var bi = 0; bi < opts.extraButtons.length; bi++) {
           var xdef = opts.extraButtons[bi];
           if (!xdef || !xdef.label) continue;
-          /* 立即函数锁住当次 def，避免循环变量共享导致全部按钮执行最后一项 */
+          /* 立即函数锁住当次 def，避免循环变量共享导致全部按钮执行最后一项。
+             回调第一个参数是按钮元素本身：宿主可用来维护按钮的启用态
+             （如「压缩」视图切换钮的 jf-btn-on 高亮）。 */
           toolbar.appendChild(tbtn(xdef.label, null, xdef.title || '', (function (d) {
-            return function () { if (typeof d.onClick === 'function') d.onClick(); };
+            return function () { if (typeof d.onClick === 'function') d.onClick(this); };
           })(xdef), 'btn-solid'));
         }
       }
@@ -1631,6 +1633,16 @@
     }
 
     /* ---------------- 对外接口 ---------------- */
+
+    /** 切换输出视图：'pretty' 树视图 ⇄ 'compact' 压缩视图（单行紧凑文本）。
+        outMode 已纳入 outCache.key，缓存无需手动失效；render() 按模式分流。 */
+    function setOutputMode(mode) {
+      if (mode !== 'pretty' && mode !== 'compact') return;
+      if (state.outMode === mode) return;
+      state.outMode = mode;
+      render();
+    }
+
     function setText(text, options) {
       options = options || {};
       /* 就地编辑提交后调用方会拿新文本再喂回来一次，这一次要保住滚动位置：
@@ -1681,6 +1693,8 @@
       updateOptions: updateOptions,
       /** 按层级展开：'all' 全展开，正整数 N 展开前 N 层（更深收成摘要） */
       destroy: destroy,
+      /** 输出视图切换：'pretty'（树）⇄ 'compact'（单行紧凑文本），见 buildToolbar 注释 */
+      setOutputMode: setOutputMode,
       outputText: outputText,
       /** 把行表第 index 行滚进视口（虚拟化后唯一的「显示某一行」入口） */
       revealRow: revealRow,

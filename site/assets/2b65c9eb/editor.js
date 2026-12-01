@@ -289,17 +289,26 @@
         // 顶栏「跟随系统」的选中态要在这里补一次刷新
         if (patch.theme) syncThemeAutoButton();
       },
-      /* 单面板合并（1.1.17）：输入态的 转义 / 去转义 / 压缩 / 示例 / 清空
-         在格式化后（结果态）也要可用 —— 输入面板此时是隐藏的，把这五个动作
-         经 extraButtons 注进树工具条，与 搜索/行号
-         同一行排开。闭包引用的都是本文件提升的具名函数，创建时机无碍。 */
+      /* 单面板合并（1.1.17）：输入态的 转义 / 去转义 / 示例 / 清空 在格式化后
+         （结果态）也要可用 —— 输入面板此时是隐藏的，这几个动作经 extraButtons
+         注进树工具条，与 搜索/行号 同一行排开。闭包引用的都是本文件提升的
+         具名函数，创建时机无碍。 */
       extraButtons: [
         { label: '转义', title: '转义：把整段文本变成一个带引号的 JSON 字符串（引号变 \\"、换行变 \\n）',
           onClick: function () { applyXform('escape'); } },
         { label: '去转义', title: '去转义：剥掉一层 JSON 字符串包装，还原成原始文本',
           onClick: function () { applyXform('unescape'); } },
-        { label: '压缩', title: '压缩：去掉多余空白与注释（单遍扫描，大整数精度不丢）',
-          onClick: function () { applyXform('minify'); } },
+        /* 结果态「压缩」= 视图切换而非文本变换（1.1.18 用户定稿）：点击把结果面板
+           切成单行紧凑文本（复制/下载拿到的也是压缩文本），再点一次回树视图。
+           树视图对空白不敏感，压缩前后的树长得一模一样 —— 这正是 1.1.17 首版
+           「压缩没效果」观感的根源，不能在结果态再走 applyXform。 */
+        { label: '压缩', title: '压缩视图：把结果面板切换为单行紧凑文本；再点一次回到树视图',
+          onClick: function (btn) {
+            if (!viewer) return;
+            var mode = viewer.getState().outMode === 'compact' ? 'pretty' : 'compact';
+            viewer.setOutputMode(mode);
+            if (btn) btn.classList.toggle('jf-btn-on', mode === 'compact');
+          } },
         { label: '示例', title: '载入示例数据', onClick: function () { loadSample(); } },
         { label: '清空', title: '清空输入与结果，回到输入视图', onClick: function () { clearAll(); } }
       ]
@@ -1044,6 +1053,7 @@
     if (viewer) showOutput(false);
     if (bigHost) bigHost.hidden = true;
     if (bigToolbarEl) bigToolbarEl.hidden = true;
+    if (viewer && viewer.getState().outMode !== 'pretty') viewer.setOutputMode('pretty');
     setPill('', '就绪');
     setMessage('');
     inputEl.focus();
@@ -1191,9 +1201,17 @@
       return;
     }
     setInputText(out);
-    inputKind = 'drop'; // 视作整块替换，右侧播放动效
+    inputKind = 'drop'; // 视作整块替换
     var ms = Math.round((performance.now ? performance.now() : Date.now()) - t0);
-    formatNow();
+    /* 转义 / 去转义是对**输入原文**的文本变换，结果态入口（extraButtons）点击后
+       必须切回输入视图让用户看见结果 —— 树视图对引号/空白形态不敏感，留在结果态
+       看起来就像「没效果」（1.1.17 首版回归的教训）。结果树的渲染照常在后台完成，
+       复制/下载拿到的都是新内容；想看结构 Ctrl+Enter 或点顶栏「查看结果」。
+       （结果态的「压缩」按钮不走这里：那是结果面板的压缩视图切换，见 viewerOptions。） */
+    format(true, false, false);
+    inputKind = 'typing';
+    if (workspaceEl) workspaceEl.classList.add('is-input');
+    syncPanelButton();
     setMessage(spec.label + '完成 · ' + formatBytes(out.length) + ' · ' + ms + 'ms', 'ok');
   }
 
