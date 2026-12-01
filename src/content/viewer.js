@@ -408,7 +408,14 @@
     download: ['M12 3.5v12', 'm7.5 11 4.5 4.5 4.5-4.5', 'M4.5 20.5h15'],
     /* 铅笔：把结果切到可编辑模式 */
     edit: ['M4.5 19.5h4L20 8a2.12 2.12 0 0 0-3-3L5.5 16.5v3z',
-      'm14.5 6.5 3 3']
+      'm14.5 6.5 3 3'],
+    /* 放大镜：树内搜索 */
+    search: ['M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13',
+      'M15.5 15.5 20 20'],
+    /* 上下双箭头向中间收：折叠全部 */
+    fold: ['M8 5l4 4 4-4', 'M8 19l4-4 4 4'],
+    /* 井号：行号 */
+    lineno: ['M5 9h14', 'M5 15h14', 'M9 3 7 21', 'M17 3l-2 18']
   };
 
   /** 珊瑚红的圆角方框折叠标记：展开为「−」，折叠为「+」 */
@@ -621,7 +628,7 @@
       /* 按钮顺序对齐编辑模式工具条：搜索 / 折叠全部 / 行号。
          「折行」「展开层级」已按用户要求移除（2026-12-01）。查看模式已统一为
          单一天然树视图，不再有树⇄文本切换（1.1.14 移除）。 */
-      tb.search = tbtn('搜索', null,
+      tb.search = tbtn('搜索', 'search',
         '在树内查找（回车下一个 / Shift+回车上一个 / Esc 关闭）',
         function () {
           var open = tb.searchInput.hidden;
@@ -657,7 +664,7 @@
       toolbar.appendChild(tb.searchCount);
 
       /* 折叠全部 / 展开全部（树视图无「文本」全文视图，折叠靠层级 / 本钮） */
-      tb.foldAll = tbtn('折叠全部', null, '把可折叠的层级全部收起', function () {
+      tb.foldAll = tbtn('折叠全部', 'fold', '把可折叠的层级全部收起', function () {
         if (!state.root) return;
         var expand = tb.foldAll.dataset.expanded === '1';
         setAllExpanded(expand);
@@ -668,7 +675,7 @@
       toolbar.appendChild(tb.foldAll);
 
       /* 行号：切换后回写宿主设置（onSettingsChange 持久化），与其它入口共用 settings */
-      tb.lineno = tbtn('行号', null, '', function () {
+      tb.lineno = tbtn('行号', 'lineno', '', function () {
         opts.lineNumbers = !opts.lineNumbers;
         updateOptions({ lineNumbers: opts.lineNumbers });
         if (opts.onSettingsChange) opts.onSettingsChange({ lineNumbers: opts.lineNumbers });

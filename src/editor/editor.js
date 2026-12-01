@@ -610,13 +610,13 @@
   function buildBigToolbar() {
     if (!bigToolbarEl || bigToolbarEl.childNodes.length) return;
 
-    bt.search = btBtn('搜索', null, '在结果里查找（Ctrl+F）', function () {
+    bt.search = btBtn('搜索', 'search', '在结果里查找（Ctrl+F）', function () {
       if (bigView) { bigView.openSearch(); bigView.focus(); }
     }, 'btn-solid');
     bigToolbarEl.appendChild(bt.search);
 
     // 折叠态由按钮自己记；换文档时在 doFormatBig 里复位
-    bt.fold = btBtn('折叠全部', null, '把可折叠的层级全部收起来', function () {
+    bt.fold = btBtn('折叠全部', 'fold', '把可折叠的层级全部收起来', function () {
       if (!bigView) return;
       bt.folded = !bt.folded;
       if (bt.folded) bigView.foldAll();
@@ -625,7 +625,7 @@
     }, 'btn-solid');
     bigToolbarEl.appendChild(bt.fold);
 
-    bt.lineno = btBtn('行号', null, '', function () {
+    bt.lineno = btBtn('行号', 'lineno', '', function () {
       settings.lineNumbers = !settings.lineNumbers;
       NS.saveSettings({ lineNumbers: settings.lineNumbers });
       applySettingsToViewer();
