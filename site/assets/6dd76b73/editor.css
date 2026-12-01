@@ -2,7 +2,7 @@
    粘贴 JSON 格式化 · 独立页样式
    --------------------------------------------------------------------------
    设计目标：像一个正经的开发者工具，而不是「一个贴了 JSON 的空白页」。
-   - 三区布局：顶栏 / 工作区（输入与结果叠在同一整块区域，按需切换）
+   - 三区布局：顶栏 / 工作区（输入 | splitter | 输出）
    - 柔和的极光背景 + 分层阴影，避免大面积纯白/纯黑
    - 格式化完成后的「逐行错落浮现」动效（见文件末尾 @keyframes rowIn）
    ========================================================================== */
@@ -50,6 +50,7 @@
         "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
 
   --radius: 14px;
+  --split: 36%;
 
   /* 品牌标（黑底白 J 图标）的轮廓边。浅色下黑色底板与浅背景是 14:1，
      底板本身就看得很清楚，不需要边；深色下底板与页面几乎同色、
@@ -203,8 +204,7 @@ html.is-mac[data-theme="dark"] body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  /* 10px → 7px：顶栏矮 6px，工作区面板相应长高 */
-  padding: 7px 20px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--border-soft);
   background: color-mix(in srgb, var(--panel) 72%, transparent);
   backdrop-filter: saturate(180%) blur(14px);
@@ -373,22 +373,10 @@ kbd {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  /* 单面板：输入与结果共用同一整块区域，通过 is-input 切换谁在上面。
-     两块都铺满同一个网格单元，隐藏的那块 display:none。 */
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  /* 留白收紧（2026-12-01，用户要求格式化面板更大）：
-     12/16 → 8/10，面板四边各多出 4~6px 可用空间 */
-  padding: 8px 10px 10px;
+  grid-template-columns: var(--split) 12px minmax(0, 1fr);
+  padding: 12px 16px 16px;
   gap: 0;
 }
-
-/* 单面板叠放：两块 panel 占同一格；默认显示输入，切到结果时隐藏输入。
-   用 visibility 而非 display 切换 —— 隐藏侧仍保有布局尺寸，
-   查看器 / 编辑器在后台渲染时才能正确量尺寸（display:none 会量成 0）。 */
-.workspace > .panel { grid-area: 1 / 1; }
-.workspace:not(.is-input) > .panel-input { visibility: hidden; }
-.workspace.is-input > .panel-output { visibility: hidden; }
 
 .panel {
   position: relative;
@@ -422,8 +410,7 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  /* 9px → 7px：标题条矮 4px，面板内容区相应变大 */
-  padding: 7px 12px 7px 14px;
+  padding: 9px 12px 9px 14px;
   border-bottom: 1px solid var(--border-soft);
   background: var(--panel-2);
 }
@@ -438,18 +425,6 @@ kbd {
   text-transform: uppercase;
   color: var(--muted);
 }
-
-/* 并入标题行的字符数 / 文件名：弱化为普通小字，不带标题的大写字距 */
-.head-stats {
-  letter-spacing: 0;
-  text-transform: none;
-  font-weight: 400;
-  font-size: 11.5px;
-}
-
-/* 纯图标钮：方形紧凑（顶栏三枚 + 面板工具五枚），语义走 tooltip */
-.btn.btn-icon { padding: 0 8px; }
-.btn.btn-icon svg { flex: 0 0 auto; }
 
 .dot-i {
   width: 6px; height: 6px;
@@ -687,8 +662,12 @@ kbd {
 
 /* ------------------------------------------------------- 分割条（可拖动） */
 
-/* 单面板后不再需要拖动分隔条，整条隐藏（DOM 保留，JS 监听仍在但永不触发） */
-.splitter { display: none; }
+.splitter {
+  display: grid;
+  place-items: center;
+  cursor: col-resize;
+  outline: none;
+}
 
 .splitter-grip {
   width: 2px;
@@ -894,10 +873,24 @@ kbd {
 html.is-fullscreen { height: 100%; background: var(--page); }
 html.is-fullscreen body { height: 100%; }
 
-/* 单面板：输入与结果严格互斥，由 .is-input 决定当前显示哪一块。
-   全屏、沉浸阅读都不再改变网格结构 —— 整块区域始终是满格的。
-   旧版这里曾用 .is-solo 让左栏让位、用 .is-focus 恢复三列，
-   单面板后那些列定义已全部作废，保留只会把 .is-input 的互斥覆盖掉。 */
+/* 输入栏收起 / 沉浸阅读：左栏与分隔条让位，输出区独占整个工作区。
+   放在窄屏媒体查询之后，靠 .workspace.is-solo 的更高权重覆盖其列定义。
+
+   注意这里**不再**让 .is-focus（全屏）单独隐藏输入栏。
+   全屏下「默认收起」由 JS 的 soloWanted() 决定，用户仍可点「显示输入」唤回；
+   旧写法里 .is-focus 无条件 display:none，那个按钮在全屏下就是个死键。 */
+.workspace.is-solo {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.workspace.is-solo > .panel-input,
+.workspace.is-solo > .splitter { display: none; }
+
+/* 全屏且输入栏未收起时，仍需压过窄屏媒体查询里的堆叠列定义 */
+.workspace.is-focus:not(.is-solo) {
+  grid-template-columns: var(--split) 12px minmax(0, 1fr);
+}
 
 /* 树视图自带一条 .jf-status（路径 + 节点数/深度/源码大小）。本页已有面板自己的
    状态带，两条叠在右栏底部会白占一行、且与左栏不等高。这里隐掉它，
@@ -941,7 +934,7 @@ body.is-editing .panel-output {
 }
 
 /* 全屏时收紧外边距，把空间尽量留给内容 */
-html.is-fullscreen .workspace { padding: 6px 8px 8px; }
+html.is-fullscreen .workspace { padding: 10px 12px 12px; }
 
 /* 按钮上的展开 / 收起图标按状态切换 */
 .btn .icon-collapse { display: none; }
@@ -955,18 +948,14 @@ html.is-fullscreen .btn .icon-collapse { display: block; }
 @media (max-width: 900px) {
   body { overflow: auto; }
 
-  /* 单面板在窄屏仍是满格一块。高度定死为 72vh：旧版 height:auto 时
-     网格行会跟随内容伸缩，格式化大 JSON 后整块面板被树撑高、清空后又缩回，
-     表现为「格式化前后面板大小不一致」（2026-12-01 用户反馈）。
-     定高后内容在面板内部滚动，面板外框恒定。 */
   .workspace {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    gap: 0;
-    height: 72vh;
-    min-height: 420px;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(150px, 36vh) minmax(260px, 1fr);
+    gap: 14px;
+    height: auto;
   }
 
+  .splitter { display: none; }
   .keys { display: none; }
 }
 

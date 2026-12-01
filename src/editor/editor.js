@@ -35,6 +35,7 @@
   var pillEl = $('statusPill');
   var pillTextEl = $('pillText');
   var panelInput = $('panelInput');
+  var splitterEl = $('splitter');
   /** 顶栏主题按钮（三档循环：跟随系统 → 浅色 → 深色，见 editor.html） */
   var btnThemeAuto = $('btnThemeAuto');
   /** 主题档位循环顺序与文案（顶栏按钮 / 设置面板共用一套） */
@@ -288,25 +289,7 @@
         // viewer 工具条改主题档位时，本页不会经过 applySettingsToViewer，
         // 顶栏「跟随系统」的选中态要在这里补一次刷新
         if (patch.theme) syncThemeAutoButton();
-      },
-      /* 2026-12-01 布局减法：结果态工具条不再重复注入 转义 / 去转义 / 示例
-         （与输入面板头部完全重复，且结果态点转义/去转义本就会切回输入视图）。
-         只保留两个结果态独有的动作：「压缩」是视图切换（1.1.18 定稿），
-         「清空」是回输入态的唯一一键入口。 */
-      extraButtons: [
-        /* 结果态「压缩」= 视图切换而非文本变换（1.1.18 用户定稿）：点击把结果面板
-           切成单行紧凑文本（复制/下载拿到的也是压缩文本），再点一次回树视图。
-           树视图对空白不敏感，压缩前后的树长得一模一样 —— 这正是 1.1.17 首版
-           「压缩没效果」观感的根源，不能在结果态再走 applyXform。 */
-        { label: '压缩', title: '压缩视图：把结果面板切换为单行紧凑文本；再点一次回到树视图',
-          onClick: function (btn) {
-            if (!viewer) return;
-            var mode = viewer.getState().outMode === 'compact' ? 'pretty' : 'compact';
-            viewer.setOutputMode(mode);
-            if (btn) btn.classList.toggle('jf-btn-on', mode === 'compact');
-          } },
-        { label: '清空', title: '清空输入与结果，回到输入视图', onClick: function () { clearAll(); } }
-      ]
+      }
     });
   }
 
@@ -315,24 +298,19 @@
     return viewer;
   }
 
-  function showOutput(show, keepPanel) {
+  function showOutput(show) {
     if (!show) {
       viewerHost.hidden = true;
       bigHost.hidden = true;
       welcomeEl.hidden = false;
-    } else {
-      welcomeEl.hidden = true;
-      /* 面板同一时刻只能有一个宿主：大文档宿主还开着（CodeMirror）就留给它，
-         否则把树视图揭出来。两个宿主是互斥的，写成赋值而不是
-         「bigHost 可见就直接 return」—— 后者一旦碰上「大宿主还开着、但这一轮该走
-         树视图」的顺序，viewerHost 就永远揭不开，右栏一片空白（真实踩过）。 */
-      viewerHost.hidden = !bigHost.hidden;
+      return;
     }
-    /* 单面板互斥：.is-input = 输入面板在前台。隐藏侧用 visibility（布局尺寸
-       还在），后台渲染的查看器 / 编辑器照样能量尺寸。
-       keepPanel=true（打字路径）：只渲染不切换，输入面板留在前台。 */
-    if (!keepPanel && workspaceEl) workspaceEl.classList.toggle('is-input', !show);
-    syncPanelButton();
+    welcomeEl.hidden = true;
+    /* 右栏同一时刻只能有一个宿主：大文档宿主还开着（CodeMirror）就留给它，
+       否则把树视图揭出来。两个宿主是互斥的，写成赋值而不是
+       「bigHost 可见就直接 return」—— 后者一旦碰上「大宿主还开着、但这一轮该走
+       树视图」的顺序，viewerHost 就永远揭不开，右栏一片空白（真实踩过）。 */
+    viewerHost.hidden = !bigHost.hidden;
   }
 
   /* ---------------- 树视图状态带 → 面板状态带（镜像） ----------------
@@ -580,9 +558,6 @@
     syncEditButton();
 
     if (on) {
-      /* CodeMirror 在结果面板里：若用户此刻停在输入面板，先切过去，
-         否则编辑器在 visibility:hidden 里取不到焦点也看不见 */
-      showOutput(true);
       var bv = ensureBigView();
       doFormatBig(sourceText);
       bv.setOptions({ editable: true });
@@ -594,7 +569,7 @@
     // 退出：先把「超长文本只更新内存源」那份差额补回左栏，再回到只读视图
     if (bigView) bigView.setOptions({ editable: false });
     setInputText(sourceText);
-    format(false, false, true);
+    format(false, false);
     syncEditButton();
   }
 
@@ -839,7 +814,7 @@
 
   /* ---------------- 格式化 ---------------- */
 
-  function format(force, animate, reveal) {
+  function format(force, animate) {
     var text = sourceText;
 
     if (!text.trim()) {
@@ -859,12 +834,10 @@
       return;
     }
 
-    /* reveal=false（连续打字）：内容照常渲染，但面板留在输入侧 ——
-       否则每 220ms 防抖一到就把用户从输入框拽到树视图，字都打不下去。
-       结果面板此时是 visibility:hidden（布局尺寸还在），查看器照常量尺寸；
-       用户点顶栏「结果」或按 Ctrl+Enter 时会以 reveal=true 重走一遍并切过去。 */
+    /* 顺序见下面的 hideBigView()：先收大宿主，再让 showOutput 揭开树视图 */
     hideBigView();
-    showOutput(true, reveal === false);
+    // 先让宿主可见，再创建查看器，避免在 display:none 下量尺寸
+    showOutput(true);
 
     /* 编辑模式：右栏必须留在 CodeMirror 里 —— 这时候重新渲染树视图，
        用户正在敲的那些字会连同光标一起消失。 */
@@ -922,9 +895,7 @@
     // 用户立刻能看到内容进去，右侧树随后跟上。
     debounceTimer = setTimeout(function () {
       debounceTimer = null;
-      /* 第三个参数 = 是否切到结果面板：整块粘贴 / 拖入立即切过去，
-         逐字打字留在输入侧（见 format() 内注释） */
-      format(false, inputKind !== 'typing', inputKind !== 'typing');
+      format(false, inputKind !== 'typing');
       inputKind = 'typing';
     }, fast ? 0 : DEBOUNCE_MS);
   }
@@ -932,8 +903,7 @@
   function formatNow() {
     if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
     updateStats();
-    /* Ctrl+Enter / 按钮 / 粘贴大文本：显式要求查看结果，切到结果面板 */
-    format(true, inputKind !== 'typing', true);
+    format(true, inputKind !== 'typing');
     inputKind = 'typing';
   }
 
@@ -1022,19 +992,15 @@
 
   /* ---------------- 按钮 ---------------- */
 
-  /* 示例 / 清空有两个入口：输入面板头部（输入态）+ 树工具条 extraButtons（结果态，
-     单面板合并后输入面板被藏起来，这几个动作仍要可用），逻辑抽成具名函数共用。 */
-  function loadSample() {
+  $('btnSample').addEventListener('click', function () {
     setInputText(SAMPLE);
     fileInfoEl.textContent = '';
     inputKind = 'drop';   // 视作一次整块替换，播放动效
     setMessage('已载入示例数据', 'ok');
     formatNow();
-  }
+  });
 
-  $('btnSample').addEventListener('click', loadSample);
-
-  function clearAll() {
+  $('btnClear').addEventListener('click', function () {
     sourceText = '';
     inputEl.value = '';
     inputEl.hidden = false;
@@ -1048,13 +1014,10 @@
     if (viewer) showOutput(false);
     if (bigHost) bigHost.hidden = true;
     if (bigToolbarEl) bigToolbarEl.hidden = true;
-    if (viewer && viewer.getState().outMode !== 'pretty') viewer.setOutputMode('pretty');
     setPill('', '就绪');
     setMessage('');
     inputEl.focus();
-  }
-
-  $('btnClear').addEventListener('click', clearAll);
+  });
 
   // 设置页只在扩展环境里存在；脱离扩展时干脆把按钮藏掉，免得点了没反应
   var btnOptions = $('btnOptions');
@@ -1196,17 +1159,9 @@
       return;
     }
     setInputText(out);
-    inputKind = 'drop'; // 视作整块替换
+    inputKind = 'drop'; // 视作整块替换，右侧播放动效
     var ms = Math.round((performance.now ? performance.now() : Date.now()) - t0);
-    /* 转义 / 去转义是对**输入原文**的文本变换，结果态入口（extraButtons）点击后
-       必须切回输入视图让用户看见结果 —— 树视图对引号/空白形态不敏感，留在结果态
-       看起来就像「没效果」（1.1.17 首版回归的教训）。结果树的渲染照常在后台完成，
-       复制/下载拿到的都是新内容；想看结构 Ctrl+Enter 或点顶栏「查看结果」。
-       （结果态的「压缩」按钮不走这里：那是结果面板的压缩视图切换，见 viewerOptions。） */
-    format(true, false, false);
-    inputKind = 'typing';
-    if (workspaceEl) workspaceEl.classList.add('is-input');
-    syncPanelButton();
+    formatNow();
     setMessage(spec.label + '完成 · ' + formatBytes(out.length) + ' · ' + ms + 'ms', 'ok');
   }
 
@@ -1226,6 +1181,81 @@
     applyXform('minify');
   });
 
+  /* ---------------- 可拖动分隔条 ---------------- */
+
+  var SPLIT_KEY = 'jfEditorSplitPercent';
+  var SPLIT_MIN = 20;
+  var SPLIT_MAX = 68;
+  var SPLIT_DEFAULT = 36;
+  var splitPct = SPLIT_DEFAULT;
+
+  try {
+    var saved = parseFloat(localStorage.getItem(SPLIT_KEY));
+    if (saved >= SPLIT_MIN && saved <= SPLIT_MAX) splitPct = saved;
+  } catch (e) { /* localStorage 不可用时用默认值 */ }
+
+  function applySplit() {
+    document.documentElement.style.setProperty('--split', splitPct + '%');
+  }
+
+  function setSplit(pct) {
+    splitPct = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, pct));
+    applySplit();
+  }
+
+  function rememberSplit() {
+    try { localStorage.setItem(SPLIT_KEY, String(splitPct)); } catch (e) { /* ignore */ }
+  }
+
+  applySplit();
+
+  var dragging = false;
+
+  splitterEl.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    dragging = true;
+    splitterEl.classList.add('is-dragging');
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    if (splitterEl.setPointerCapture) splitterEl.setPointerCapture(e.pointerId);
+  });
+
+  splitterEl.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var rect = $('workspace').getBoundingClientRect();
+    if (!rect.width) return;
+    setSplit(((e.clientX - rect.left) / rect.width) * 100);
+  });
+
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    splitterEl.classList.remove('is-dragging');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    if (e && e.pointerId !== undefined && splitterEl.releasePointerCapture) {
+      try { splitterEl.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    }
+    rememberSplit();
+  }
+
+  splitterEl.addEventListener('pointerup', endDrag);
+  splitterEl.addEventListener('pointercancel', endDrag);
+
+  splitterEl.addEventListener('dblclick', function () {
+    setSplit(SPLIT_DEFAULT);
+    rememberSplit();
+  });
+
+  splitterEl.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { setSplit(splitPct - 2); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { setSplit(splitPct + 2); e.preventDefault(); }
+    else if (e.key === 'Home') { setSplit(SPLIT_DEFAULT); e.preventDefault(); }
+    else return;
+    rememberSplit();
+  });
+
   /* ---------------- 全屏 / 沉浸阅读 ---------------- */
 
   var workspaceEl = $('workspace');
@@ -1242,8 +1272,9 @@
     var active = !!on;
     rootEl.classList.toggle('is-fullscreen', active);
     workspaceEl.classList.toggle('is-focus', active);
-    // 单面板下全屏不再改变面板结构，只刷新切换按钮的文案/状态
-    syncPanelButton();
+    // 全屏会改变 soloWanted() 的默认值（全屏默认收起输入栏），
+    // 重新求值一次，让按钮状态和实际布局保持一致。
+    applySoloState();
     if (fsLabel) fsLabel.textContent = active ? '退出全屏' : '全屏';
     if (btnFullscreen) {
       btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -1297,57 +1328,42 @@
     }
   });
 
-  /* ---------------- 输入 / 结果切换（单面板） ----------------
+  /* ---------------- 输入栏收起 ----------------
 
-     输入原文与格式化结果共用同一整块区域，由 workspace 的 .is-input 决定谁在前台
-     （见 editor.css 的单面板叠放规则）。顶栏这枚按钮在两者间切换：
-     显示结果时点它回输入原文，停在输入时点它查看结果。
-     旧的「输入栏收起」（is-solo）随双栏布局一起退役。 */
+     输入栏显隐只由 is-solo 决定，来源只有两个：用户点按钮，或全屏的默认沉浸。
+     大文档（全文视图）不再连带收起它 —— 大文档恰恰更需要「左边原文、右边结果」
+     对照着看，把输入栏抢走是反直觉的（用户明确反馈过「不要默认」）。
+     曾经的 is-bigdoc 还会压窄顶栏 / 底栏，导致「树 ⇄ 文本」一切换就抖
+     （2026-10-19 已全部收回，两种视图 chrome 尺寸一致，切换零位移）。 */
   var btnSolo = $('btnSolo');
   var soloLabel = $('soloLabel');
+  /** null = 跟随自动（仅全屏）；true / false = 用户手动指定，手动永远优先 */
+  var soloMode = null;
 
-  /** 同步顶栏切换按钮的文案 / 状态（showOutput 每次都会调，保证不出现错位文案） */
-  function syncPanelButton() {
-    if (!workspaceEl) return;
-    var showingInput = workspaceEl.classList.contains('is-input');
+  function soloWanted() {
+    // 用户手动指定优先——这样全屏下点「显示输入」也有效（之前全屏恒收起）
+    if (soloMode !== null) return soloMode;
+    // 全屏默认沉浸：先把输入栏收起来，但不再锁死，随时可以唤回
+    if (focusActive()) return true;
+    return false;
+  }
+
+  function applySoloState() {
+    var on = soloWanted();
+    workspaceEl.classList.toggle('is-solo', on);
     if (btnSolo) {
-      btnSolo.setAttribute('aria-pressed', showingInput ? 'true' : 'false');
-      btnSolo.title = showingInput ? '查看格式化结果（Ctrl+Enter）' : '返回输入原文';
+      btnSolo.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btnSolo.title = on ? '展开左侧输入栏' : '收起左侧输入栏，把宽度让给 JSON';
     }
-    if (soloLabel) soloLabel.textContent = showingInput ? '结果' : '输入';
+    if (soloLabel) soloLabel.textContent = on ? '显示输入' : '输入栏';
   }
 
   if (btnSolo) {
     btnSolo.addEventListener('click', function () {
-      if (workspaceEl.classList.contains('is-input')) {
-        // 输入 → 结果
-        if (!sourceText.trim()) {
-          setMessage('先粘贴一段 JSON，再查看结果', 'err');
-          return;
-        }
-        formatNow();
-      } else {
-        // 结果 → 输入（textarea 内容一直是原文真源，直接揭出）
-        showOutput(false);
-        inputEl.focus();
-      }
+      soloMode = !soloWanted();
+      applySoloState();
     });
   }
-
-  /* 结果态下直接 Ctrl+V：灌入剪贴板内容并立即格式化（面板留在结果态，无缝替换）。
-     输入态的粘贴走 textarea 默认行为（input 监听里 inputKind='paste'）。 */
-  document.addEventListener('paste', function (e) {
-    if (editMode) return;
-    if (workspaceEl.classList.contains('is-input')) return;
-    var cb = e.clipboardData || window.clipboardData;
-    var text = cb && typeof cb.getData === 'function' ? cb.getData('text') : '';
-    if (!text || !text.trim()) return;
-    e.preventDefault();
-    fileInfoEl.textContent = '';
-    setInputText(text);
-    inputKind = 'paste';
-    scheduleFormat(true);
-  });
 
   /* ---------------- 设置同步 ---------------- */
 
@@ -1452,8 +1468,8 @@
 
   updateStats();
   showOutput(false);
-  // 初始化「输入/结果」切换按钮的文案/状态（默认停在输入侧）
-  syncPanelButton();
+  // 初始化「输入栏收起」按钮的文案/状态（默认展开）
+  applySoloState();
   // 顶栏「跟随系统」按钮的初始选中态（此时 settings 还是 DEFAULTS，
   // loadSettings 完成后还会再刷新一次）
   syncThemeAutoButton();
