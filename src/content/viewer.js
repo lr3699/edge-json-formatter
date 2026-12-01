@@ -573,6 +573,8 @@
     /* ---------------- 工具栏 ---------------- */
 
     /** 搜索框展开 / 收起；收起时清空输入，匹配状态由调用方 runSearch('') 重置 */
+    /* 搜索框默认显示（用户要求）：不再藏在「搜索」钮后面。
+       setSearchOpen 的隐藏机制保留（日后要恢复「点钮展开」入口可直接复用）。 */
     function setSearchOpen(open) {
       if (!tb.searchInput) return;
       tb.searchInput.hidden = !open;
@@ -629,21 +631,20 @@
          「折行」「展开层级」已按用户要求移除（2026-12-01）。查看模式已统一为
          单一天然树视图，不再有树⇄文本切换（1.1.14 移除）。 */
       tb.search = tbtn('搜索', 'search',
-        '在树内查找（回车下一个 / Shift+回车上一个 / Esc 关闭）',
+        '在树内查找（回车下一个 / Shift+回车上一个 / Esc 清空）',
         function () {
-          var open = tb.searchInput.hidden;
-          setSearchOpen(open);
-          if (open) tb.searchInput.focus();
-          else runSearch('');
+          /* 搜索框常驻显示：点「搜索」= 聚焦并全选现有关键词 */
+          tb.searchInput.focus();
+          tb.searchInput.select();
         }, 'btn-solid');
       toolbar.appendChild(tb.search);
 
-      /* 搜索框点「搜索」才展开：四个按钮保持常驻，不被输入框挤掉。
+      /* 搜索框默认显示（2026-12-01 用户要求），不再藏在「搜索」钮后面。
          虚拟树内对「已展开行」做路径+键+值匹配（折叠分支不搜）。 */
       tb.searchInput = el('input', 'jf-search');
       tb.searchInput.type = 'search';
       tb.searchInput.placeholder = '搜索…';
-      tb.searchInput.hidden = true;
+      tb.searchInput.hidden = false;
       tb.searchInput.setAttribute('aria-label', '搜索 JSON 内容');
       var searchTimer = 0;
       tb.searchInput.addEventListener('input', function () {
@@ -654,7 +655,8 @@
       tb.searchInput.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); gotoSearch(e.shiftKey ? -1 : 1); }
         else if (e.key === 'Escape') {
-          setSearchOpen(false);
+          /* 框是常驻的，Esc 语义改为「清空关键词」而不是收起 */
+          tb.searchInput.value = '';
           runSearch('');
           tb.searchInput.blur();
         }
