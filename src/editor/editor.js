@@ -1191,9 +1191,17 @@
       return;
     }
     setInputText(out);
-    inputKind = 'drop'; // 视作整块替换，右侧播放动效
+    inputKind = 'drop'; // 视作整块替换
     var ms = Math.round((performance.now ? performance.now() : Date.now()) - t0);
-    formatNow();
+    /* 单面板合并（1.1.17）的回归修复：结果态下输入面板是藏起来的，而树视图
+       对空白与引号形态不敏感 —— 压缩/转义/去转义后的文本在树里长得一模一样，
+       用户看到的就是「没效果」。转换完成后切回输入视图，让用户直接看到
+       转换后的文本（压缩=单行、转义=带引号字符串）；想看结构再 Ctrl+Enter
+       或点顶栏「查看结果」。结果树照常在后台渲染，复制/下载拿到的都是新内容。 */
+    format(true, false, false);
+    inputKind = 'typing';
+    if (workspaceEl) workspaceEl.classList.add('is-input');
+    syncPanelButton();
     setMessage(spec.label + '完成 · ' + formatBytes(out.length) + ' · ' + ms + 'ms', 'ok');
   }
 
