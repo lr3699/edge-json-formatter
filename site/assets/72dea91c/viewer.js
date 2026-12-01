@@ -599,10 +599,43 @@
          若想把入口放回工具条，重新接上即可；宿主网页上的浮层不接这个钩子，
          那边始终只有双击就地改。 */
 
-      /* 布局（2026-11-30 定稿）：整条工具条右对齐 —— 行首放一枚弹性占位，
-         把所有控件推到右侧，全部常显。顺序：行号 ┊ 转义/去转义/压缩/示例/清空
-         ┊ 复制/下载 ┊ 搜索框(常驻)+放大镜图标钮（搜索按用户要求挪到最后）。
+      /* 布局（2026-12-01 调整）：搜索三件套（输入框+计数+放大镜钮）放最左侧，
+         行首不再放弹性占位；占位挪到搜索之后，把其余控件推到右侧，全部常显。
+         右侧顺序：行号 ┊ 转义/去转义/压缩/示例/清空 ┊ 复制/下载。
          「折行」「层级下拉」「折叠全部」入口均已移除（机制保留）。 */
+
+      /* 搜索：输入框常驻 + 放大镜图标钮，整组放工具条最左侧 ——
+         有词跳下一个匹配，空则聚焦输入框。回车下一个 / Shift+回车上一个 /
+         Esc 清空。虚拟树内对「已展开行」做路径+键+值匹配（折叠分支不搜）。 */
+      tb.searchInput = el('input', 'jf-search');
+      tb.searchInput.type = 'search';
+      tb.searchInput.placeholder = '搜索…';
+      tb.searchInput.setAttribute('aria-label', '搜索 JSON 内容');
+      var searchTimer = 0;
+      tb.searchInput.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        var v = tb.searchInput.value;
+        searchTimer = setTimeout(function () { runSearch(v); }, 160);
+      });
+      tb.searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); gotoSearch(e.shiftKey ? -1 : 1); }
+        else if (e.key === 'Escape') {
+          tb.searchInput.value = '';
+          runSearch('');
+          tb.searchInput.blur();
+        }
+      });
+      toolbar.appendChild(tb.searchInput);
+      tb.searchCount = el('span', 'jf-search-count', '');
+      toolbar.appendChild(tb.searchCount);
+
+      tb.search = tbtn(null, 'search', '查找下一个匹配（回车 / Shift+回车上一个，Esc 清空）', function () {
+        if (tb.searchInput.value) gotoSearch(1);
+        else tb.searchInput.focus();
+      }, 'btn-solid');
+      toolbar.appendChild(tb.search);
+
+      /* 弹性占位在搜索之后：把右侧控件全部推到最右，搜索独占左端 */
       toolbar.appendChild(el('div', 'jf-spacer'));
 
       /* 行号：切换后回写宿主设置（onSettingsChange 持久化），与其它入口共用 settings */
@@ -640,37 +673,6 @@
         downloadJson();
       }, 'btn-outline');
       toolbar.appendChild(tb.download);
-
-      /* 搜索：输入框常驻，后跟一枚放大镜图标钮 —— 有词跳下一个匹配，
-         空则聚焦输入框。回车下一个 / Shift+回车上一个 / Esc 清空。
-         虚拟树内对「已展开行」做路径+键+值匹配（折叠分支不搜）。 */
-      tb.searchInput = el('input', 'jf-search');
-      tb.searchInput.type = 'search';
-      tb.searchInput.placeholder = '搜索…';
-      tb.searchInput.setAttribute('aria-label', '搜索 JSON 内容');
-      var searchTimer = 0;
-      tb.searchInput.addEventListener('input', function () {
-        clearTimeout(searchTimer);
-        var v = tb.searchInput.value;
-        searchTimer = setTimeout(function () { runSearch(v); }, 160);
-      });
-      tb.searchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); gotoSearch(e.shiftKey ? -1 : 1); }
-        else if (e.key === 'Escape') {
-          tb.searchInput.value = '';
-          runSearch('');
-          tb.searchInput.blur();
-        }
-      });
-      toolbar.appendChild(tb.searchInput);
-      tb.searchCount = el('span', 'jf-search-count', '');
-      toolbar.appendChild(tb.searchCount);
-
-      tb.search = tbtn(null, 'search', '查找下一个匹配（回车 / Shift+回车上一个，Esc 清空）', function () {
-        if (tb.searchInput.value) gotoSearch(1);
-        else tb.searchInput.focus();
-      }, 'btn-solid');
-      toolbar.appendChild(tb.search);
 
       syncToolbarToggles();
     }
